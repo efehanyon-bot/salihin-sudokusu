@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#2347d6">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Salihin Sudokusu">
+<title>Salihin Sudokusu</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: friendly, playful, a pocket puzzle game for one person
+   IDEA: a cobalt game tray holding white number tiles
+   PICTURE: the board itself, large, framed in cobalt
+   COLOUR and TYPE: cobalt #2347d6, white tiles, coral accent; Baloo 2 + Nunito
+   LAYOUT: title, level tabs, stats, board, tools, number pad - one column, thumb-reach */
+:root{color-scheme:light dark;
+--bg:light-dark(#eef1fb,#0d1122);--ink:light-dark(#14193a,#e9ecf8);--mute:light-dark(#5b6386,#9aa3c7);
+--frame:light-dark(#2347d6,#3a5cf0);--line:light-dark(#b9c4ee,#2c3560);--cell:light-dark(#fff,#181e38);
+--user:light-dark(#2347d6,#93a9ff);--peer:light-dark(#e6ebff,#212a4f);--same:light-dark(#c9d5ff,#33407e);
+--sel:light-dark(#ffd8cc,#6b3328);--coral:#ff6b4a;--err:light-dark(#d62839,#ff6b78);--card:light-dark(#fff,#161c35)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;
+ padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);user-select:none;-webkit-user-select:none}
+.app{max-width:500px;margin:0 auto;padding:14px 16px 24px;display:flex;flex-direction:column;gap:12px}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px}
+h1{font:800 clamp(26px,7vw,34px)/1.05 'Baloo 2',sans-serif;margin:0;color:var(--frame);letter-spacing:-.01em}
+h1 span{color:var(--coral)}
+button{font:inherit;color:inherit;border:0;cursor:pointer;background:none}
+button:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.new{background:var(--frame);color:#fff;font-weight:800;padding:0 16px;height:44px;border-radius:14px;box-shadow:0 3px 0 light-dark(#1631a3,#1f37a8)}
+.new:active{transform:translateY(2px);box-shadow:0 1px 0 light-dark(#1631a3,#1f37a8)}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--card);border-radius:14px;padding:4px;gap:4px;box-shadow:0 1px 0 var(--line)}
+.tabs button{height:40px;border-radius:10px;font-weight:800;color:var(--mute)}
+.tabs button[aria-pressed=true]{background:var(--frame);color:#fff}
+.stats{display:flex;justify-content:space-between;align-items:center;font-weight:700;color:var(--mute);font-size:15px;padding:0 4px}
+.stats b{color:var(--ink);font-variant-numeric:tabular-nums}
+.hearts{letter-spacing:2px;color:var(--err);font-size:17px}
+.hearts i{font-style:normal;opacity:.22}.hearts i.on{opacity:1}
+.board{container-type:inline-size;width:100%;aspect-ratio:1;background:var(--frame);border-radius:16px;padding:5px;
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;box-shadow:0 6px 0 light-dark(#1631a3,#1f37a8),0 14px 30px light-dark(#2347d633,#0008);position:relative}
+.box{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border-radius:8px;overflow:hidden}
+.c{background:var(--cell);display:grid;place-items:center;font:800 6.4cqw/1 Nunito,sans-serif;position:relative;transition:background .12s}
+.c.u{color:var(--user)}.c.peer{background:var(--peer)}.c.same{background:var(--same)}.c.sel{background:var(--sel)}
+.c.bad{color:var(--err)}
+.c.pop{animation:pop .35s ease}
+@keyframes pop{40%{transform:scale(1.18)}}
+.n{position:absolute;inset:6%;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);font:700 2.5cqw/1 Nunito,sans-serif;color:var(--mute);text-align:center;align-items:center}
+.n .hl{color:var(--coral);font-weight:800}
+.tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.tools button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;min-height:58px;font-size:13px;font-weight:700;color:var(--mute);border-radius:12px;position:relative}
+.tools button:active{background:var(--peer)}
+.tools svg{width:26px;height:26px;stroke:var(--frame);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tools .on{color:var(--frame)}.tools .on svg{stroke:var(--coral)}
+.badge{position:absolute;top:2px;right:calc(50% - 24px);background:var(--coral);color:#fff;font-size:11px;font-weight:800;border-radius:9px;min-width:18px;height:18px;line-height:18px;padding:0 4px}
+.tag{position:absolute;top:2px;right:calc(50% - 30px);font-size:10px;font-weight:800;border-radius:6px;padding:0 5px;background:var(--line);color:var(--mute)}
+.on .tag{background:var(--coral);color:#fff}
+.pad{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:5px}
+.pad button{height:62px;border-radius:12px;background:var(--card);box-shadow:0 3px 0 var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+.pad button b{font:800 clamp(22px,6.5vw,30px)/1 Nunito,sans-serif;color:var(--frame)}
+.pad button small{font-size:11px;color:var(--mute);font-weight:700;margin-top:3px}
+.pad button:active{transform:translateY(2px);box-shadow:0 1px 0 var(--line)}
+.pad button:disabled{visibility:hidden}
+.note-mode .pad button b{color:var(--coral)}
+.best{font-size:13px;color:var(--mute);text-align:center}
+.ov{position:fixed;inset:0;background:#0a0f2bb3;display:none;place-items:center;padding:24px;z-index:9}
+.ov.show{display:grid}
+.dlg{background:var(--card);border-radius:22px;padding:26px 22px 20px;width:min(100%,360px);text-align:center;box-shadow:0 20px 60px #0007}
+.dlg h2{font:800 30px/1.05 'Baloo 2',sans-serif;margin:6px 0 6px;color:var(--frame)}
+.dlg p{margin:0 0 16px;color:var(--mute)}
+.dlg .row{display:grid;gap:8px}
+.dlg .alt{height:44px;border-radius:14px;background:var(--peer);font-weight:800;color:var(--frame)}
+.big{font:800 46px/1 'Baloo 2',sans-serif}
+.spin{width:44px;height:44px;border:5px solid var(--line);border-top-color:var(--coral);border-radius:50%;animation:sp 1s linear infinite;margin:6px auto 12px}
+@keyframes sp{to{transform:rotate(1turn)}}
+.paused .box{filter:blur(9px)}
+.pz{position:absolute;inset:0;display:none;place-items:center;z-index:2}
+.paused .pz{display:grid}
+.pz button{background:var(--card);color:var(--frame);font-weight:800;padding:0 22px;height:48px;border-radius:14px}
+@media(max-width:380px){.pad{gap:3px}.pad button{height:54px}.app{padding:10px 10px 18px;gap:10px}}
+@media(prefers-reduced-motion:reduce){.c.pop{animation:none}.spin{animation-duration:3s}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header>
+    <h1>Salihin <span>Sudokusu</span></h1>
+    <button class="new" id="newBtn">Yeni oyun</button>
+  </header>
+  <div class="tabs" role="group" aria-label="Zorluk">
+    <button data-d="kolay">Kolay</button><button data-d="orta">Orta</button><button data-d="zor">Zor</button>
+  </div>
+  <div class="stats">
+    <span>Hata <span class="hearts" id="hearts"></span></span>
+    <span>Süre <b id="time">00:00</b></span>
+    <button id="pauseBtn" aria-label="Duraklat" style="height:44px;width:44px;display:grid;place-items:center">
+      <svg viewBox="0 0 24 24" width="24" height="24" style="stroke:var(--frame);fill:none;stroke-width:2.4;stroke-linecap:round"><path id="pIco" d="M9 6v12M15 6v12"/></svg>
+    </button>
+  </div>
+  <div class="board" id="board" aria-label="Sudoku tahtası"><div class="pz"><button id="resumeBtn">Devam et</button></div></div>
+  <div class="tools">
+    <button id="undoBtn"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>Geri al</button>
+    <button id="eraseBtn"><svg viewBox="0 0 24 24"><path d="m7 21-4-4L14 6l7 7-8 8Z"/><path d="M7 21h14"/><path d="m10 10 7 7"/></svg>Sil</button>
+    <button id="noteBtn"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Not<span class="tag" id="noteTag">KAPALI</span></button>
+    <button id="hintBtn"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2Z"/></svg>İpucu<span class="badge" id="hintN">3</span></button>
+  </div>
+  <div class="pad" id="pad"></div>
+  <div class="best" id="best"></div>
+</div>
+
+<div class="ov" id="ov"><div class="dlg" id="dlg"></div></div>
+
+<script>
+{
+const DIFF={kolay:{clues:40,label:'Kolay'},orta:{clues:32,label:'Orta'},zor:{clues:25,label:'Zor'}};
+const MAXERR=3,MAXHINT=3,KEY='salih-sudoku-v1';
+const boxOf=i=>((i/27|0)*3+((i%9)/3|0));
+const PEERS=[...Array(81)].map((_,i)=>{const s=new Set();for(let j=0;j<81;j++)if(j!==i&&(j/9|0)===(i/9|0)||j%9===i%9||boxOf(j)===boxOf(i))s.add(j);s.delete(i);return[...s]});
+const pop=m=>{let c=0;while(m){m&=m-1;c++}return c};
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+
+function solver(g,limit,rand){
+  const r=Array(9).fill(0),c=Array(9).fill(0),b=Array(9).fill(0);
+  for(let i=0;i<81;i++)if(g[i]){const m=1<<g[i];r[i/9|0]|=m;c[i%9]|=m;b[boxOf(i)]|=m}
+  let count=0,first=null;
+  const rec=()=>{
+    let best=-1,bm=0,bc=10;
+    for(let i=0;i<81;i++)if(!g[i]){const m=~(r[i/9|0]|c[i%9]|b[boxOf(i)])&0x3FE,n=pop(m);if(n<bc){bc=n;best=i;bm=m;if(!n)return}}
+    if(best<0){count++;if(!first)first=g.slice();return}
+    const ds=[];for(let d=1;d<=9;d++)if(bm&(1<<d))ds.push(d);if(rand)shuffle(ds);
+    const R=best/9|0,C=best%9,B=boxOf(best);
+    for(const d of ds){const m=1<<d;g[best]=d;r[R]|=m;c[C]|=m;b[B]|=m;rec();g[best]=0;r[R]&=~m;c[C]&=~m;b[B]&=~m;if(count>=limit)return}
+  };
+  rec();return{count,first};
+}
+function generate(diff){
+  const sol=solver(Array(81).fill(0),1,true).first,g=sol.slice();
+  let clues=81;const target=DIFF[diff].clues;
+  for(const i of shuffle([...Array(81).keys()])){
+    if(clues<=target)break;
+    const t=g[i];g[i]=0;
+    if(solver(g.slice(),2).count!==1)g[i]=t;else clues--;
+  }
+  return{puzzle:g,solution:sol};
+}
+
+let S=null,timer=null;
+const $=id=>document.getElementById(id);
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({S,diff}))}catch(e){}};
+let stats={};try{stats=JSON.parse(localStorage.getItem(KEY+'-stats'))||{}}catch(e){}
+const saveStats=()=>{try{localStorage.setItem(KEY+'-stats',JSON.stringify(stats))}catch(e){}};
+let diff='kolay';
+
+// build board
+const board=$('board'),cells=[];
+for(let bx=0;bx<9;bx++){const box=document.createElement('div');box.className='box';
+  for(let k=0;k<9;k++){const r=(bx/3|0)*3+(k/3|0),c=(bx%3)*3+k%3,i=r*9+c,el=document.createElement('div');
+    el.className='c';el.dataset.i=i;el.setAttribute('role','button');box.appendChild(el);cells[i]=el}
+  board.appendChild(box)}
+const pad=$('pad');
+pad.innerHTML=[1,2,3,4,5,6,7,8,9].map(n=>`<button data-n="${n}" aria-label="${n}"><b>${n}</b><small></small></button>`).join('');
+
+function newGame(d){
+  diff=d||diff;stopTimer();
+  showDlg(`<div class="spin"></div><p style="margin:0">${DIFF[diff].label} bulmaca hazırlanıyor…</p>`);
+  setTimeout(()=>{
+    const{puzzle,solution}=generate(diff);
+    S={diff,puzzle,solution,cur:puzzle.slice(),notes:Array(81).fill(0),sel:-1,err:0,hints:0,t:0,hist:[],done:false,notesOn:false,paused:false};
+    hideDlg();save();render();startTimer();
+  },30);
+}
+
+function render(){
+  if(!S)return;
+  document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.d===S.diff));
+  $('hearts').innerHTML=[...Array(MAXERR)].map((_,i)=>`<i class="${i<MAXERR-S.err?'on':''}">♥</i>`).join('');
+  $('hintN').textContent=MAXHINT-S.hints;
+  $('noteBtn').classList.toggle('on',S.notesOn);$('noteTag').textContent=S.notesOn?'AÇIK':'KAPALI';
+  document.body.classList.toggle('note-mode',S.notesOn);
+  board.classList.toggle('paused',S.paused);
+  $('pIco').setAttribute('d',S.paused?'M8 5l11 7-11 7Z':'M9 6v12M15 6v12');
+  const sel=S.sel,sv=sel>=0?S.cur[sel]:0,peers=sel>=0?new Set(PEERS[sel]):new Set();
+  for(let i=0;i<81;i++){
+    const el=cells[i],v=S.cur[i],given=S.puzzle[i]!==0;
+    let cls='c';
+    if(!given&&v)cls+=' u';
+    if(v&&v!==S.solution[i])cls+=' bad';
+    if(i===sel)cls+=' sel';else if(sv&&v===sv)cls+=' same';else if(peers.has(i))cls+=' peer';
+    if(el.classList.contains('pop'))cls+=' pop';
+    el.className=cls;
+    if(v){el.textContent=v}
+    else if(S.notes[i]){let h='<div class="n">';for(let d=1;d<=9;d++)h+=`<span class="${d===sv?'hl':''}">${S.notes[i]&(1<<d)?d:''}</span>`;el.innerHTML=h+'</div>'}
+    else el.textContent='';
+    el.setAttribute('aria-label',`Satır ${(i/9|0)+1}, sütun ${i%9+1}${v?', '+v:''}`);
+  }
+  const cnt=Array(10).fill(0);S.cur.forEach((v,i)=>{if(v&&v===S.solution[i])cnt[v]++});
+  pad.querySelectorAll('button').forEach(b=>{const n=+b.dataset.n,left=9-cnt[n];b.disabled=left<=0;b.querySelector('small').textContent=left});
+  const st=stats[S.diff];
+  $('best').textContent=st&&st.best?`${DIFF[S.diff].label} rekorun: ${fmt(st.best)} · Kazanılan oyun: ${st.won}`:`${DIFF[S.diff].label} seviyesinde henüz rekor yok`;
+  $('time').textContent=fmt(S.t);
+}
+const fmt=s=>`${String(s/60|0).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;
+function startTimer(){stopTimer();timer=setInterval(()=>{if(S&&!S.done&&!S.paused&&!document.hidden){S.t++;$('time').textContent=fmt(S.t);if(S.t%5===0)save()}},1000)}
+function stopTimer(){clearInterval(timer)}
+
+const snap=()=>{S.hist.push({cur:S.cur.slice(),notes:S.notes.slice()});if(S.hist.length>200)S.hist.shift()};
+function input(n){
+  if(!S||S.done||S.paused||S.sel<0)return;const i=S.sel;
+  if(S.puzzle[i])return;
+  if(S.notesOn){if(S.cur[i])return;snap();S.notes[i]^=(1<<n);save();render();return}
+  if(S.cur[i]===n)return;
+  snap();S.cur[i]=n;S.notes[i]=0;
+  if(n!==S.solution[i]){S.err++;buzz(120);if(S.err>=MAXERR){S.done=true;save();render();return lose()}}
+  else{for(const p of PEERS[i])S.notes[p]&=~(1<<n);bump(i)}
+  save();render();checkWin();
+}
+function bump(i){const el=cells[i];el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop');setTimeout(()=>el.classList.remove('pop'),400)}
+function buzz(ms){try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}}
+function erase(){if(!S||S.done||S.paused||S.sel<0)return;const i=S.sel;if(S.puzzle[i]||(!S.cur[i]&&!S.notes[i]))return;
+  if(S.cur[i]&&S.cur[i]===S.solution[i])return;snap();S.cur[i]=0;S.notes[i]=0;save();render()}
+function undo(){if(!S||S.done||S.paused||!S.hist.length)return;const h=S.hist.pop();S.cur=h.cur;S.notes=h.notes;save();render()}
+function hint(){
+  if(!S||S.done||S.paused)return;
+  if(S.hints>=MAXHINT){toast('İpucu hakkın bitti');return}
+  let i=S.sel;
+  if(i<0||S.cur[i]===S.solution[i]){const empt=[];for(let j=0;j<81;j++)if(S.cur[j]!==S.solution[j])empt.push(j);if(!empt.length)return;i=empt[Math.random()*empt.length|0]}
+  snap();S.cur[i]=S.solution[i];S.notes[i]=0;for(const p of PEERS[i])S.notes[p]&=~(1<<S.cur[i]);
+  S.hints++;S.sel=i;save();render();bump(i);checkWin();
+}
+function checkWin(){
+  if(S.cur.every((v,i)=>v===S.solution[i])){
+    S.done=true;stopTimer();
+    const st=stats[S.diff]||{won:0,best:0};st.won++;const rec=!st.best||S.t<st.best;if(rec)st.best=S.t;stats[S.diff]=st;saveStats();save();render();
+    setTimeout(()=>showDlg(`<div class="big">🏆</div><h2>Tebrikler Salih!</h2><p>${DIFF[S.diff].label} bulmacayı <b>${fmt(S.t)}</b> sürede çözdün.${rec?'<br><b style="color:var(--coral)">Yeni rekor!</b>':''}<br>Hata: ${S.err} · İpucu: ${S.hints}</p>${choices()}`),450);
+  }
+}
+function lose(){stopTimer();showDlg(`<h2>Oyun bitti</h2><p>3 hata yaptın. Bir daha dene, bu sefer olacak!</p>${choices(true)}`)}
+function choices(retry){return `<div class="row">${retry?'<button class="new" data-act="retry">Aynı bulmacayı tekrar dene</button>':''}
+  <button class="${retry?'alt':'new'}" data-act="kolay">Yeni Kolay</button><button class="alt" data-act="orta">Yeni Orta</button><button class="alt" data-act="zor">Yeni Zor</button>
+  ${retry?'':'<button class="alt" data-act="close">Tahtaya bak</button>'}</div>`}
+function showDlg(h){$('dlg').innerHTML=h;$('ov').classList.add('show')}
+function hideDlg(){$('ov').classList.remove('show')}
+let tt;function toast(m){const b=$('best'),old=b.textContent;b.textContent=m;b.style.color='var(--coral)';clearTimeout(tt);tt=setTimeout(()=>{b.style.color='';render()},1600)}
+
+$('dlg').addEventListener('click',e=>{const a=e.target.closest('[data-act]');if(!a)return;const act=a.dataset.act;
+  if(act==='close')return hideDlg();
+  if(act==='retry'){Object.assign(S,{cur:S.puzzle.slice(),notes:Array(81).fill(0),err:0,hints:0,t:0,hist:[],done:false,sel:-1});hideDlg();save();render();startTimer();return}
+  if(act==='confirm'){hideDlg();return newGame(a.dataset.d)}
+  if(act==='cancel')return hideDlg();
+  newGame(act)});
+board.addEventListener('pointerdown',e=>{const c=e.target.closest('.c');if(!c||!S||S.paused)return;S.sel=+c.dataset.i;render()});
+pad.addEventListener('click',e=>{const b=e.target.closest('button');if(b)input(+b.dataset.n)});
+$('undoBtn').onclick=undo;$('eraseBtn').onclick=erase;$('hintBtn').onclick=hint;
+$('noteBtn').onclick=()=>{if(!S)return;S.notesOn=!S.notesOn;save();render()};
+const togglePause=()=>{if(!S||S.done)return;S.paused=!S.paused;save();render()};
+$('pauseBtn').onclick=togglePause;$('resumeBtn').onclick=togglePause;
+function askNew(d){
+  if(S&&!S.done&&S.cur.some((v,i)=>v&&!S.puzzle[i]))
+    showDlg(`<h2>Yeni oyun?</h2><p>Şu anki oyunun silinecek.</p><div class="row"><button class="new" data-act="confirm" data-d="${d}">Evet, ${DIFF[d].label} başlat</button><button class="alt" data-act="cancel">Vazgeç</button></div>`);
+  else newGame(d);
+}
+$('newBtn').onclick=()=>askNew(diff);
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{if(S&&b.dataset.d===S.diff&&!S.done)return;askNew(b.dataset.d)});
+document.addEventListener('keydown',e=>{
+  if(!S)return;
+  if(e.key>='1'&&e.key<='9')return input(+e.key);
+  if(e.key==='Backspace'||e.key==='Delete'||e.key==='0')return erase();
+  if(e.key==='n'||e.key==='N'){S.notesOn=!S.notesOn;render();return}
+  if((e.ctrlKey||e.metaKey)&&e.key==='z'){e.preventDefault();return undo()}
+  const mv={ArrowUp:-9,ArrowDown:9,ArrowLeft:-1,ArrowRight:1}[e.key];
+  if(mv!==undefined){e.preventDefault();let s=S.sel<0?40:S.sel+mv;if(s<0||s>80)return;if(Math.abs(mv)===1&&(s/9|0)!==(S.sel/9|0))return;S.sel=s;render()}
+});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
+
+// load saved game or start
+try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.S&&d.S.solution){S=d.S;diff=d.diff||S.diff;S.hist=S.hist||[]}}catch(e){}
+if(S){render();if(!S.done)startTimer()}else newGame('kolay');
+try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+}
+</script>
+</body>
+</html>
